@@ -49,6 +49,18 @@ def grouped_bars(data, label_col, order, x_title, height=None):
     return chart
 
 
+# One "what to notice" sentence per actor (checked against the data)
+NOTICE = {
+    "AI Developer (General-purpose)": "Notice that its responsibility rating is 4 or 5 on every risk and its gap is never negative, so it is never rated more vulnerable than responsible.",
+    "AI Developer (Specialised)": "Notice that it is never rated more vulnerable than responsible, with responsibility higher on 14 risks and the two ratings level on the other 10.",
+    "AI Deployer": "Notice that its two ratings stay close together, with responsibility at 4 or 5 and vulnerability at 3 or 4 on every risk, so the gap is never more than +1.",
+    "AI Infrastructure Provider": "Notice that it has the lowest average vulnerability of any group (2.79) and a low average responsibility (2.96), with the gap within 1 point either way on every risk.",
+    "AI Governance Actor": "Notice that its average responsibility (4.17) is above its average vulnerability (3.67), and that its widest gap is inequality and unemployment (responsibility 5, vulnerability 3).",
+    "AI User": "Notice that responsibility is lower than vulnerability on all 24 risks, with a gap of -3 on 10 of them.",
+    "Affected Stakeholder": "Notice that responsibility is lower than vulnerability on all 23 rated risks, and the widest gap is toxic content (responsibility 1, vulnerability 5).",
+}
+GAP_NOTE = "Gap = responsibility minus vulnerability. A negative gap means the group is rated more vulnerable than responsible."
+
 st.title("Who Is Responsible, Who Is Vulnerable?")
 
 # =====================================================
@@ -78,12 +90,11 @@ elif st.session_state.level == 2:
     actor = st.session_state.actor
     sub = df[df["actor"] == actor].copy()
     rated = sub.dropna(subset=["gap"])
-    neg = int((rated["gap"] < 0).sum())
-    pos = int((rated["gap"] > 0).sum())
 
     st.button("Back to all actors", on_click=go, args=(1,))
     st.header(f"Level 2: {actor}")
-    st.write(f'This page shows how the group "{actor}" is rated on each AI risk, with responsibility in blue and vulnerability in orange (expert ratings, 1 to 5). This group is rated more vulnerable than responsible on {neg} of {len(rated)} risks and more responsible than vulnerable on {pos}. The gap column in the table is responsibility minus vulnerability.')
+    st.write(f'This page shows how the group "{actor}" is rated on each AI risk, with responsibility in blue and vulnerability in orange (expert ratings, 1 to 5). {NOTICE[actor]}')
+    st.caption(GAP_NOTE)
 
     if len(rated) < len(sub):
         missing = ", ".join(sub[sub["gap"].isna()]["risk"])
@@ -119,7 +130,8 @@ else:
     max_v = rated["vulnerability"].max()
     top_r = " and ".join(rated[rated["responsibility"] == max_r]["actor"])
     top_v = " and ".join(rated[rated["vulnerability"] == max_v]["actor"])
-    st.write(f"This page shows how all seven actor groups are rated on {risk}, with responsibility in blue and vulnerability in orange (expert ratings, 1 to 5). The highest responsibility rating ({max_r:g}) goes to {top_r}, and the highest vulnerability rating ({max_v:g}) goes to {top_v}. The gap column is responsibility minus vulnerability.")
+    st.write(f"This page shows how all seven actor groups are rated on {risk}, with responsibility in blue and vulnerability in orange (expert ratings, 1 to 5). The highest responsibility rating ({max_r:g}) goes to {top_r}, and the highest vulnerability rating ({max_v:g}) goes to {top_v}.")
+    st.caption(GAP_NOTE)
 
     if len(rated) < len(sub):
         missing = ", ".join(sub[sub["gap"].isna()]["actor"])
